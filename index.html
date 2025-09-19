@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>PX → EM Converter</title>
+<style>
+  :root{
+    --bg: #0b0c10;
+    --card: #111218;
+    --text: #e9eef3;
+    --muted: #a9b3c1;
+    --brand: #7c5cff;
+    --brand-2: #31c7a2;
+    --ring: #3b82f6;
+    --danger: #ef4444;
+    --shadow: 0 10px 30px rgba(0,0,0,.35);
+    --radius: 16px;
+    --gap: 14px;
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#f7fafc; --card:#ffffff; --text:#0b1220; --muted:#5b6575;
+      --shadow: 0 8px 24px rgba(16,24,40,.08);
+    }
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif;
+    background: radial-gradient(1000px 600px at 10% -10%, rgba(124,92,255,.15), transparent 60%),
+                radial-gradient(800px 500px at 120% 10%, rgba(49,199,162,.14), transparent 60%),
+                var(--bg);
+    color:var(--text);
+    display:grid;
+    place-items:center;
+    padding:24px;
+  }
+
+  .wrap{
+    width:min(780px, 100%);
+    display:grid;
+    gap:18px;
+  }
+  header{
+    text-align:center;
+  }
+  h1{
+    margin:.2rem 0 .4rem;
+    font-size:clamp(1.35rem, 2.5vw + .6rem, 2.2rem);
+    line-height:1.15;
+    letter-spacing:.2px;
+  }
+  p.lead{
+    margin:0 auto;
+    color:var(--muted);
+    max-width:60ch;
+    font-size:clamp(.95rem, .3vw + .85rem, 1.05rem);
+  }
+
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(0,0,0,.03)) , var(--card);
+    border:1px solid rgba(255,255,255,.06);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding: clamp(16px, 2.2vw, 26px);
+  }
+
+  .grid{
+    display:grid;
+    gap:var(--gap);
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 760px){
+    .grid.two{ grid-template-columns: 1.2fr .8fr; }
+  }
+
+  label{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-weight:600;
+    margin-bottom:8px;
+  }
+  .field{
+    display:flex;
+    flex-direction:column;
+  }
+  .row{
+    display:grid;
+    grid-template-columns: 1fr auto;
+    gap:10px;
+  }
+  input[type="text"],
+  input[type="number"],
+  select{
+    background:#0e1016;
+    color:var(--text);
+    border:1px solid rgba(255,255,255,.1);
+    border-radius:12px;
+    padding:12px 14px;
+    font-size:16px;
+    outline:none;
+    transition: border-color .15s ease, box-shadow .15s ease, transform .02s ease;
+  }
+  input[type="text"]:focus,
+  input[type="number"]:focus,
+  select:focus{
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px rgba(59,130,246,.25);
+  }
+  input[aria-invalid="true"]{ border-color: var(--danger); }
+
+  .hint{
+    margin-top:6px;
+    font-size:.9rem;
+    color:var(--muted);
+  }
+
+  .out{
+    display:flex;
+    align-items:stretch;
+    gap:10px;
+  }
+  .out .display{
+    flex:1;
+    background:#0e1016;
+    border:1px dashed rgba(255,255,255,.14);
+    border-radius:12px;
+    padding:14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-size:18px;
+    letter-spacing:.2px;
+    min-height:48px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .display small{ color:var(--muted) }
+  .btn{
+    appearance:none;
+    border:1px solid rgba(255,255,255,.12);
+    background: linear-gradient(180deg, rgba(124,92,255,.18), rgba(124,92,255,.12));
+    color:white;
+    padding: 12px 14px;
+    border-radius:12px;
+    font-weight:600;
+    cursor:pointer;
+    transition: transform .04s ease, filter .15s ease, box-shadow .2s ease;
+    box-shadow: 0 8px 18px rgba(124,92,255,.25);
+    white-space:nowrap;
+  }
+  .btn:active{ transform: translateY(1px) scale(.99); }
+  .btn.secondary{
+    background: linear-gradient(180deg, rgba(49,199,162,.18), rgba(49,199,162,.12));
+    box-shadow: 0 8px 18px rgba(49,199,162,.22);
+  }
+
+  .toolbar{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+
+  .note{
+    margin-top:10px;
+    font-size:.92rem;
+    color:var(--muted);
+  }
+
+  .toast{
+    position: fixed;
+    inset: auto 16px 16px auto;
+    background:#111827;
+    color:#e5e7eb;
+    padding:10px 12px;
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,.08);
+    box-shadow:var(--shadow);
+    opacity:0; transform: translateY(8px);
+    transition: opacity .2s ease, transform .2s ease;
+    pointer-events:none;
+  }
+  .toast.show{ opacity:1; transform: translateY(0); }
+  footer{
+    text-align:center;
+    color:var(--muted);
+    font-size:.88rem;
+    margin-top:4px;
+  }
+  code.kbd{
+    padding:.1rem .4rem; border-radius:6px; border:1px solid rgba(255,255,255,.15);
+    background:#0e1016; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap" role="application" aria-label="PX to EM converter">
+    <header>
+      <h1>PX → EM Converter</h1>
+      <p class="lead">Convert pixel values to <strong>em</strong> using your chosen base font size. Live updates, precision control, and one-click copy.</p>
+    </header>
+
+    <section class="card grid two" aria-labelledby="calc-title">
+      <div>
+        <h2 id="calc-title" style="position:absolute; left:-9999px;">Converter form</h2>
+
+        <div class="field">
+          <label for="px">Pixels (px)</label>
+          <div class="row">
+            <input id="px" name="px" type="text" inputmode="decimal" placeholder="e.g., 24 or 24px" aria-describedby="px-hint" aria-invalid="false" autocomplete="off" />
+            <button class="btn" id="btnMaxWidth" type="button" title="Use common screen width">+ 1440</button>
+          </div>
+          <div id="px-hint" class="hint">You can type with or without unit: <code class="kbd">24</code> or <code class="kbd">24px</code>.</div>
+        </div>
+
+        <div class="field">
+          <label for="base">Base font size (px)</label>
+          <div class="row">
+            <input id="base" name="base" type="number" step="0.1" min="0.1" value="16" aria-describedby="base-hint" />
+            <button class="btn secondary" id="btnBrowserDefault" type="button" title="Reset base to browser default">Reset 16</button>
+          </div>
+          <div id="base-hint" class="hint">Typically <strong>16px</strong> (browser default). Change if your container uses a different base.</div>
+        </div>
+
+        <div class="toolbar" aria-label="Options">
+          <div class="field" style="min-width:180px;">
+            <label for="precision">Precision</label>
+            <select id="precision" name="precision" aria-label="Decimal precision">
+              <option value="2">2 decimals</option>
+              <option value="3" selected>3 decimals</option>
+              <option value="4">4 decimals</option>
+              <option value="6">6 decimals</option>
+            </select>
+          </div>
+
+          <button class="btn" id="copyEm" type="button" title="Copy result to clipboard">Copy EM</button>
+          <button class="btn secondary" id="swap" type="button" title="Swap conversion mode">Swap (EM ↔ PX)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="field">
+          <label for="result">Result</label>
+          <div class="out">
+            <div class="display" id="display" aria-live="polite" aria-atomic="true">
+              <span id="result">–</span>
+              <small id="formula">px ÷ base</small>
+            </div>
+          </div>
+          <div class="note" id="note">Formula: <code class="kbd">em = px ÷ base</code></div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Tip: Press <code class="kbd">Enter</code> in any field to copy the current result.
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">Copied!</div>
+<div>Check more converters on <a href="https://pixelsconverters.com/">pixelsconverters.com</a></div>
+<script>
+(() => {
+  const $ = (sel) => document.querySelector(sel);
+  const pxInput = $('#px');
+  const baseInput = $('#base');
+  const precisionSelect = $('#precision');
+  const resultEl = $('#result');
+  const display = $('#display');
+  const formulaEl = $('#formula');
+  const noteEl = $('#note');
+  const toast = $('#toast');
+  const copyBtn = $('#copyEm');
+  const swapBtn = $('#swap');
+  const btnMaxWidth = $('#btnMaxWidth');
+  const btnBrowserDefault = $('#btnBrowserDefault');
+
+  // State
+  let mode = 'PX_TO_EM'; // or 'EM_TO_PX'
+
+  // Helpers
+  const clampPrecision = (n) => Math.min(10, Math.max(0, Number(n) || 3));
+  const parseUnitNumber = (v) => {
+    if (typeof v !== 'string') v = String(v ?? '');
+    const match = v.trim().match(/^(-?\d+(?:\.\d+)?)/); // take leading numeric
+    return match ? Number(match[1]) : NaN;
+  };
+  const isFinitePos = (n) => Number.isFinite(n) && Math.abs(n) !== Infinity;
+
+  const showToast = (msg = 'Copied!') => {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 1200);
+  };
+
+  const format = (num, p) => {
+    if (!isFinite(num)) return '–';
+    const fixed = Number(num.toFixed(p));
+    // Trim trailing zeros, keep at least one decimal if precision > 0
+    return (p > 0 ? fixed.toFixed(p) : String(Math.round(fixed))).replace(/(\.\d*?[1-9])0+$/,'$1').replace(/\.0+$/,'');
+  };
+
+  function update() {
+    const pxOrEmRaw = parseUnitNumber(pxInput.value);
+    const base = parseUnitNumber(baseInput.value);
+    const precision = clampPrecision(precisionSelect.value);
+
+    let valid = true;
+
+    if (!isFinitePos(base) || base <= 0) {
+      baseInput.setAttribute('aria-invalid', 'true');
+      valid = false;
+    } else {
+      baseInput.setAttribute('aria-invalid', 'false');
+    }
+
+    if (!isFinitePos(pxOrEmRaw)) {
+      pxInput.setAttribute('aria-invalid', 'true');
+      valid = false;
+    } else {
+      pxInput.setAttribute('aria-invalid', 'false');
+    }
+
+    if (!valid) {
+      resultEl.textContent = '–';
+      return;
+    }
+
+    if (mode === 'PX_TO_EM') {
+      const em = pxOrEmRaw / base;
+      resultEl.textContent = `${format(em, precision)}em`;
+      formulaEl.textContent = 'px ÷ base';
+      noteEl.innerHTML = 'Formula: <code class="kbd">em = px ÷ base</code>';
+      copyBtn.textContent = 'Copy EM';
+      btnMaxWidth.style.display = '';
+    } else {
+      const px = pxOrEmRaw * base;
+      resultEl.textContent = `${format(px, precision)}px`;
+      formulaEl.textContent = 'em × base';
+      noteEl.innerHTML = 'Formula: <code class="kbd">px = em × base</code>';
+      copyBtn.textContent = 'Copy PX';
+      btnMaxWidth.style.display = 'none';
+    }
+  }
+
+  function copyResult() {
+    const text = resultEl.textContent.trim();
+    if (!text || text === '–') return;
+    navigator.clipboard?.writeText(text).then(() => showToast('Copied: ' + text));
+  }
+
+  // Events
+  ['input','change','keyup'].forEach(evt => {
+    pxInput.addEventListener(evt, update);
+    baseInput.addEventListener(evt, update);
+    precisionSelect.addEventListener(evt, update);
+  });
+
+  copyBtn.addEventListener('click', copyResult);
+  display.addEventListener('dblclick', copyResult);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      copyResult();
+    }
+  });
+
+  swapBtn.addEventListener('click', () => {
+    mode = mode === 'PX_TO_EM' ? 'EM_TO_PX' : 'PX_TO_EM';
+    // swap placeholders/labels hint for the main input
+    if (mode === 'EM_TO_PX') {
+      $('label[for="px"]').textContent = 'EM value';
+      pxInput.placeholder = 'e.g., 1.5 or 1.5em';
+      $('#px-hint').innerHTML = 'You can type with or without unit: <code class="kbd">1.5</code> or <code class="kbd">1.5em</code>.';
+    } else {
+      $('label[for="px"]').textContent = 'Pixels (px)';
+      pxInput.placeholder = 'e.g., 24 or 24px';
+      $('#px-hint').innerHTML = 'You can type with or without unit: <code class="kbd">24</code> or <code class="kbd">24px</code>.';
+    }
+    pxInput.value = '';
+    update();
+  });
+
+  btnMaxWidth.addEventListener('click', () => {
+    pxInput.value = '1440';
+    update();
+  });
+  btnBrowserDefault.addEventListener('click', () => {
+    baseInput.value = '16';
+    update();
+  });
+
+  // Accept unit suffixes in the main input (px/em)
+  pxInput.addEventListener('blur', () => {
+    const n = parseUnitNumber(pxInput.value);
+    if (Number.isFinite(n)) {
+      const suffix = mode === 'PX_TO_EM' ? 'px' : 'em';
+      pxInput.value = `${n}${suffix}`;
+    }
+  });
+
+  // Initialize
+  update();
+})();
+</script>
+</body>
+</html>
